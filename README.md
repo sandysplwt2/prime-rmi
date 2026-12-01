@@ -1,65 +1,39 @@
-# Part I — Remote Procedure Calls (10 minutes)
+# Part II — Debugging Distributed Applications
 
-## Prerequisites
+## Requirements
+Java 17 or newer, installed Gradle, and VS Code with Extension Pack for Java. Use matching PartII source on both VMs. Open the directory containing build.gradle in VS Code.
 
-- JDK 17 or newer and a compatible installed Gradle version (Gradle 8.5+ for JDK 21).
-- Two VMs that can communicate over TCP ports 1099 and 1100 on a trusted classroom network.
-- Extract this project on both VMs. Run commands from the project directory.
-- Check `java -version` and `gradle --version` before class.
-- This project uses installed Gradle; a Gradle wrapper is not bundled. No external Java libraries are needed.
+## Security warning
+JDWP has no built-in authentication or encryption. Enable it only on disposable classroom VMs with no sensitive data, passwords, GitHub tokens, SSH private keys, or sensitive shared host folders. Assume accessible data could become public. Restrict network access to authorized machines whenever practical; do not expose JDWP to the internet. A compromised VM can also threaten other network machines. Disable debugging when finished. No SSH setup is required.
 
-## First 3 minutes — Run the service
-
-On the server VM, use `ip addr` to identify its reachable IP address. Replace the example IP below with that address:
+## Start the server
+On the server VM, check out PartII and run (replace myvm2.local with its reachable hostname or IP):
 
 ```bash
-gradle --console=plain runServer -PserverHost=192.168.1.50
+gradle --console=plain runServer -PserverHost=myvm2.local -PdebugServer
 ```
 
-Wait for `PrimeService server ready`, then leave the server running. The Gradle task remains active because the server waits for incoming RPC requests. Port 1099 is the RMI registry; port 1100 handles remote method calls. The hostname property tells RMI which address to advertise in the stub.
+Keep the terminal running. Ports 1099 (registry), 1100 (remote methods), and 5005 (debugger) must be reachable from the authorized client VM. The debugger is optional and disabled without -PdebugServer.
 
-On the client VM:
+## Start the client and debug
+On the client VM, check out PartII and open the project in VS Code. Edit both occurrences of myvm2.local in .vscode/launch.json to match the server. Wait for Java project import to finish.
+
+1. Select **Debug Remote Server** in Run and Debug and start it.
+2. Set server breakpoints on the assignment and following logging statement in countPrimes(PrimeRequest request).
+3. Set client breakpoints on the RPC and following output statement.
+4. Select **Debug Local Client** and start a second debugging session. Switch sessions using the CALL STACK pane.
+5. Inspect the request before the RPC, step over the server assignment, inspect the result, then resume the server and inspect the client result.
+6. Explain the discrepancy, implement a fix, rebuild both copies and restart the server. Verify Result: 25.
+
+To reproduce without a debugger:
 
 ```bash
-gradle --console=plain runClient -PserverHost=192.168.1.50
+gradle --console=plain runClient -PserverHost=myvm2.local
 ```
 
-Expected application output:
+The starter intentionally reports Result: -1 even though the server calculates 25. The solution is not included.
 
-```text
-Connecting to PrimeService on 192.168.1.50
-isPrime(97) = true
-isPrime(100) = false
-```
+## Logging and cleanup
+Server logging is configured by logging.properties; FINE messages for PrimeServiceImpl are enabled. Console logging is for classroom simplicity. Stop the server with Ctrl+C when finished. To run without the debug listener, restart without -PdebugServer.
 
-Expected server output after the client runs:
-
-```text
-PrimeService server ready
-Received remote request: isPrime(97)
-Received remote request: isPrime(100)
-```
-
-If hostname resolution works between VMs, use a hostname such as `CS301C1.local` instead of the IP address on both commands.
-
-For a local test, omit `-PserverHost` on both commands and use two terminals.
-
-## Next 5 minutes — Extend the service
-
-1. Add `long countPrimes(long start, long end) throws RemoteException;` to `PrimeService.java`.
-2. Implement it in `PrimeServiceImpl.java` using `isPrime()` for each number in the inclusive range. Assume 2 <= start <= end <= 1,000,000,000.
-3. Update `Client.java` to invoke the new remote method and print the result for the range 2 through 100.
-4. Ensure both VMs have the updated remote interface.
-
-## Final 2 minutes — Verify
-
-Stop the server with Ctrl+C, restart it using the same command, and rerun the client. Gradle automatically recompiles changed source files. The new call should return 25.
-
-Be prepared to explain why the client needs the remote interface but not the server implementation. Keep your working project for Parts II and III.
-
-## Troubleshooting
-
-- Connection refused: verify the server is running and both TCP ports are reachable.
-- Lookup works but invocation fails: verify the advertised server IP and port 1100.
-- Port already in use: stop the previous server process.
-- If Gradle is unavailable, compile with `javac -d out src/main/java/*.java`, then run `java -cp out -Djava.rmi.server.hostname=192.168.1.50 Server` on the server and `java -cp out Client 192.168.1.50` on the client.
+The next exercise starts from the instructor's PartIII branch.

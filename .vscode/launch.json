@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Debug Remote Server",
+      "request": "attach",
+      "hostName": "myvm2.local",
+      "port": 5005
+    },
+    {
+      "type": "java",
+      "name": "Debug Local Client",
+      "request": "launch",
+      "mainClass": "Client",
+      "args": ["myvm2.local"]
+    }
+  ]
+}

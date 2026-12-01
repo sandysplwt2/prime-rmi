@@ -5,4 +5,9 @@ import java.rmi.RemoteException;
 public interface PrimeService extends Remote {
     // RemoteException reports RMI communication failures.
     boolean isPrime(long n) throws RemoteException;
+    // Count primes in the inclusive range.
+    long countPrimes(long start, long end) throws RemoteException;
+
+    // Request object contains the range and result.
+    void countPrimes(PrimeRequest request) throws RemoteException;
 }

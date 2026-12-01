@@ -9,6 +9,13 @@ tasks.register('runServer', JavaExec) {
     description = 'Start the RMI registry and prime service.'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'Server'
+    // Load logging configuration in the server JVM.
+    systemProperty 'java.util.logging.config.file', file('logging.properties').absolutePath
+    // Enable JDWP only for the disposable classroom VM when requested.
+    if (project.hasProperty('debugServer')) {
+        jvmArgs '-agentlib:jdwp=transport=dt_socket,' +
+            'server=y,suspend=n,address=*:5005'
+    }
     // Advertise the server IP in the stub returned to clients.
     systemProperty 'java.rmi.server.hostname', providers.gradleProperty('serverHost').getOrElse('localhost')
 }
@@ -20,4 +27,10 @@ tasks.register('runClient', JavaExec) {
     mainClass = 'Client'
     // Pass the server IP as args[0] to Client.main().
     args providers.gradleProperty('serverHost').getOrElse('localhost')
+}
+
+// Retain local variable information for interactive debugging.
+tasks.withType(JavaCompile).configureEach {
+    options.debug = true
+    options.debugOptions.debugLevel = 'source,lines,vars'
 }

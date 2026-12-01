@@ -1,0 +1,23 @@
+plugins {
+    id 'java'
+}
+
+// RMI is included in the JDK; no external dependencies are needed.
+
+tasks.register('runServer', JavaExec) {
+    group = 'application'
+    description = 'Start the RMI registry and prime service.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'Server'
+    // Advertise the server IP in the stub returned to clients.
+    systemProperty 'java.rmi.server.hostname', providers.gradleProperty('serverHost').getOrElse('localhost')
+}
+
+tasks.register('runClient', JavaExec) {
+    group = 'application'
+    description = 'Invoke the remote prime service.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'Client'
+    // Pass the server IP as args[0] to Client.main().
+    args providers.gradleProperty('serverHost').getOrElse('localhost')
+}

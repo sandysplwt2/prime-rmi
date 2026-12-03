@@ -51,11 +51,11 @@ For a local test, omit `-PserverHost` on both commands and use two terminals.
 3. Update `Client.java` to invoke the new remote method and print the result for the range 2 through 100.
 4. Ensure both VMs have the updated remote interface.
 
-## Final 2 minutes — Verify
+## Improve error handling and verify
 
-Stop the server with Ctrl+C, restart it using the same command, and rerun the client. Gradle automatically recompiles changed source files. The new call should return 25.
+Add appropriate try/catch blocks to the client and server, handling lookup and communication failures with meaningful messages. Test the client while the server is stopped. Stop the server with Ctrl+C, restart it using the same command, and rerun the client. Gradle automatically recompiles changed source files. The new call should return 25.
 
-Be prepared to explain why the client needs the remote interface but not the server implementation. Keep your working project for Parts II and III.
+Be prepared to explain why the client needs the remote interface but not the server implementation. Parts II and III start from their own instructor-provided branches.
 
 ## Troubleshooting
 

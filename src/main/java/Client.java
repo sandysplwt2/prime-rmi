@@ -1,18 +1,42 @@
+import java.rmi.NotBoundException;
+import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Client {
-    public static void main(String[] args) throws Exception {
-        // Create a registry reference (no network call yet).
-        // args[0]: server hostname or IP; 1099: registry TCP port.
-        System.out.println("Connecting to PrimeService on " + args[0]);
-        Registry registry =
-            LocateRegistry.getRegistry(args[0], 1099);
-        // Contact the registry to retrieve the service stub.
-        PrimeService primeService =
-            (PrimeService) registry.lookup("PrimeService");
-        // Invoke methods on the remote object via the stub.
-        System.out.println("isPrime(97) = " + primeService.isPrime(97));
-        System.out.println("isPrime(100) = " + primeService.isPrime(100));
+    private static final Logger logger = Logger.getLogger(Client.class.getName());
+    private final String host;
+    private PrimeService service;
+
+    public Client(String host) { this.host = host; }
+
+    private PrimeService connect() throws RemoteException, NotBoundException {
+        // Apply timeouts to registry lookup as well as service invocations.
+        Registry registry = LocateRegistry.getRegistry(host, 1099, new TimeoutSocketFactory());
+        return (PrimeService) registry.lookup("PrimeService");
+    }
+
+    private long countWithRecovery(long start, long end)
+            throws RemoteException, NotBoundException, InterruptedException {
+        // TODO: Implement bounded retries, invalidate the stub on failure,
+        // wait between attempts, and obtain a fresh stub before retrying.
+        // This baseline makes only one attempt and retains its cached stub.
+        if (service == null) service = connect();
+        return service.countPrimes(start, end);
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        Client client = new Client(args.length > 0 ? args[0] : "localhost");
+        while (true) {
+            try {
+                System.out.println("countPrimes(2, 100) = " + client.countWithRecovery(2, 100));
+            } catch (RemoteException | NotBoundException e) {
+                logger.log(Level.WARNING, "Request failed", e);
+            }
+            // Continue polling even if one cycle fails.
+            Thread.sleep(2000);
+        }
     }
 }
